@@ -1,0 +1,8 @@
+{
+  "name": "Tainara Lopez — Setor de Eventos | Blue Tree Towers Caxias do Sul",
+  "description": "Apresentação profissional de Tainara Lopez, atendimento comercial e eventos no Blue Tree Towers Caxias do Sul.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

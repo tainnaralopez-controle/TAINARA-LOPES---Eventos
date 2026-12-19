@@ -1,0 +1,302 @@
+{
+  "entities": {
+    "Review": {
+      "title": "Review",
+      "description": "Avaliação de atendimento enviada por um cliente de eventos, sujeita à autorização e aprovação administrativa.",
+      "type": "object",
+      "properties": {
+        "clientName": {
+          "type": "string",
+          "description": "Nome do cliente que realizou o evento.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "company": {
+          "type": "string",
+          "description": "Empresa ou instituição opcional.",
+          "maxLength": 100
+        },
+        "rating": {
+          "type": "integer",
+          "description": "Nota de 1 a 5 estrelas para o atendimento."
+        },
+        "comment": {
+          "type": "string",
+          "description": "Relato sobre a experiência de atendimento.",
+          "minLength": 10,
+          "maxLength": 800
+        },
+        "eventReference": {
+          "type": "string",
+          "description": "Data ou identificação opcional do evento.",
+          "maxLength": 100
+        },
+        "consentToPublish": {
+          "type": "boolean",
+          "description": "Autorização explícita do cliente para publicação da avaliação."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"],
+          "description": "Estado de moderação da avaliação."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data e hora do envio atribuída pelo servidor."
+        },
+        "reviewedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data e hora da aprovação ou rejeição administrativa."
+        },
+        "moderatedBy": {
+          "type": "string",
+          "description": "UID do administrador que moderou a avaliação.",
+          "maxLength": 128
+        },
+        "photo1Url": {
+          "type": "string",
+          "description": "Primeira fotografia opcional enviada pelo cliente (data URL comprimida).",
+          "maxLength": 200000
+        },
+        "photo2Url": {
+          "type": "string",
+          "description": "Segunda fotografia opcional enviada pelo cliente (data URL comprimida).",
+          "maxLength": 200000
+        },
+        "photo3Url": {
+          "type": "string",
+          "description": "Terceira fotografia opcional enviada pelo cliente (data URL comprimida).",
+          "maxLength": 200000
+        }
+      },
+      "required": [
+        "clientName",
+        "company",
+        "rating",
+        "comment",
+        "eventReference",
+        "consentToPublish",
+        "status",
+        "createdAt",
+        "photo1Url",
+        "photo2Url",
+        "photo3Url"
+      ]
+    },
+    "SocialPost": {
+      "title": "SocialPost",
+      "description": "Publicação cadastrada manualmente para a vitrine do Instagram @eventostainnara.",
+      "type": "object",
+      "properties": {
+        "imageUrl": {
+          "type": "string",
+          "description": "Caminho local, referência media:<id> ou URL HTTPS da fotografia da publicação.",
+          "minLength": 5,
+          "maxLength": 2048
+        },
+        "caption": {
+          "type": "string",
+          "description": "Pequena legenda descritiva da publicação.",
+          "minLength": 4,
+          "maxLength": 240
+        },
+        "postUrl": {
+          "type": "string",
+          "description": "Link para a publicação original no Instagram.",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "displayOrder": {
+          "type": "integer",
+          "description": "Ordem de exibição na vitrine."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data de criação atribuída pelo servidor."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data da última atualização atribuída pelo servidor."
+        }
+      },
+      "required": [
+        "imageUrl",
+        "caption",
+        "postUrl",
+        "displayOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMedia": {
+      "title": "AdminMedia",
+      "description": "Fotografia enviada do computador pela administradora para uso e publicação na página.",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "Nome ou título curto da fotografia enviada.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "dataUrl": {
+          "type": "string",
+          "description": "Imagem comprimida em data URL (JPEG, PNG ou WebP).",
+          "minLength": 20,
+          "maxLength": 300000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data do envio atribuída pelo servidor."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID da administradora que enviou a fotografia.",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "label",
+        "dataUrl",
+        "createdAt",
+        "createdBy"
+      ]
+    },
+    "SiteProfile": {
+      "title": "SiteProfile",
+      "description": "Configurações editáveis pela administradora para contato, redes sociais, localização e fotografias da página.",
+      "type": "object",
+      "properties": {
+        "heroPortraitUrl": {
+          "type": "string",
+          "description": "Campo legado mantido por compatibilidade.",
+          "maxLength": 2048
+        },
+        "closingPortraitUrl": {
+          "type": "string",
+          "description": "URL, caminho /assets/ ou referência media:<id> da fotografia na seção final.",
+          "maxLength": 2048
+        },
+        "workPhoto1Url": {
+          "type": "string",
+          "description": "URL, caminho /assets/ ou referência media:<id> da foto 1 na seção Meu Trabalho.",
+          "maxLength": 2048
+        },
+        "workPhoto2Url": {
+          "type": "string",
+          "description": "URL, caminho /assets/ ou referência media:<id> da foto 2 na seção Meu Trabalho.",
+          "maxLength": 2048
+        },
+        "workPhoto3Url": {
+          "type": "string",
+          "description": "URL, caminho /assets/ ou referência media:<id> da foto 3 na seção Meu Trabalho.",
+          "maxLength": 2048
+        },
+        "workPhoto4Url": {
+          "type": "string",
+          "description": "URL, caminho /assets/ ou referência media:<id> da foto 4 na seção Meu Trabalho.",
+          "maxLength": 2048
+        },
+        "contactEmail": {
+          "type": "string",
+          "description": "E-mail comercial exibido na página.",
+          "maxLength": 160
+        },
+        "whatsappPhone": {
+          "type": "string",
+          "description": "Telefone / WhatsApp exibido e usado nos botões de conversa.",
+          "maxLength": 40
+        },
+        "instagramHandle": {
+          "type": "string",
+          "description": "Arroba da rede social exibida na página.",
+          "maxLength": 60
+        },
+        "instagramUrl": {
+          "type": "string",
+          "description": "Link HTTPS da rede social.",
+          "maxLength": 500
+        },
+        "locationAddress": {
+          "type": "string",
+          "description": "Endereço ou localização exibida na seção de contato.",
+          "maxLength": 200
+        },
+        "locationUrl": {
+          "type": "string",
+          "description": "Link HTTPS opcional para o mapa da localização.",
+          "maxLength": 500
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data da atualização atribuída pelo servidor."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "UID do administrador que atualizou o perfil.",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "heroPortraitUrl",
+        "closingPortraitUrl",
+        "workPhoto1Url",
+        "workPhoto2Url",
+        "workPhoto3Url",
+        "workPhoto4Url",
+        "contactEmail",
+        "whatsappPhone",
+        "instagramHandle",
+        "instagramUrl",
+        "locationAddress",
+        "locationUrl",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Registro de administrador autorizado a moderar avaliações e atualizar a vitrine.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Avaliações enviadas por clientes (com até 3 fotos opcionais) com moderação administrativa obrigatória."
+    },
+    "/socialPosts/{postId}": {
+      "schema": { "$ref": "#/entities/SocialPost" },
+      "description": "Publicações manuais da vitrine do Instagram @eventostainnara."
+    },
+    "/adminMedia/{mediaId}": {
+      "schema": { "$ref": "#/entities/AdminMedia" },
+      "description": "Biblioteca de fotografias enviadas pela administradora para publicação na página."
+    },
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteProfile" },
+      "description": "Configurações visuais atualizáveis pela administradora (documento profile)."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Contas administrativas extras autorizadas."
+    }
+  }
+}

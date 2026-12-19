@@ -1,0 +1,327 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email.lower() == 'tainnaralopez@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isValidOptionalMediaUrl(val) {
+      return val is string
+        && val.size() <= 2048
+        && (
+          val == ''
+          || val.matches('^https://.*')
+          || val.matches('^/assets/.*')
+          || val.matches('^media:[a-zA-Z0-9_\\-]+$')
+        );
+    }
+
+    function isValidReviewPhoto(val) {
+      return val is string
+        && val.size() <= 200000
+        && (
+          val == ''
+          || val.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
+        );
+    }
+
+    function isValidAdminMedia(data) {
+      return data.keys().hasAll(['label', 'dataUrl', 'createdAt', 'createdBy'])
+        && data.keys().hasOnly(['label', 'dataUrl', 'createdAt', 'createdBy'])
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 80
+        && data.dataUrl is string && data.dataUrl.size() >= 20 && data.dataUrl.size() <= 300000
+        && data.dataUrl.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
+        && data.createdAt is timestamp && data.createdAt == request.time
+        && data.createdBy is string && data.createdBy == request.auth.uid && data.createdBy.size() <= 128;
+    }
+
+    // Review validation helpers
+    function isValidReviewCreate(data) {
+      return data.keys().hasAll([
+          'clientName',
+          'company',
+          'rating',
+          'comment',
+          'eventReference',
+          'consentToPublish',
+          'status',
+          'createdAt',
+          'photo1Url',
+          'photo2Url',
+          'photo3Url'
+        ])
+        && data.keys().hasOnly([
+          'clientName',
+          'company',
+          'rating',
+          'comment',
+          'eventReference',
+          'consentToPublish',
+          'status',
+          'createdAt',
+          'photo1Url',
+          'photo2Url',
+          'photo3Url'
+        ])
+        && data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 80
+        && data.company is string && data.company.size() <= 100
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() >= 10 && data.comment.size() <= 800
+        && data.eventReference is string && data.eventReference.size() <= 100
+        && data.consentToPublish is bool && data.consentToPublish == true
+        && data.status is string && data.status == 'pending'
+        && data.createdAt is timestamp && data.createdAt == request.time
+        && isValidReviewPhoto(data.photo1Url)
+        && isValidReviewPhoto(data.photo2Url)
+        && isValidReviewPhoto(data.photo3Url);
+    }
+
+    function isValidReviewModeration(data) {
+      return data.keys().hasAll([
+          'clientName',
+          'company',
+          'rating',
+          'comment',
+          'eventReference',
+          'consentToPublish',
+          'status',
+          'createdAt',
+          'reviewedAt',
+          'moderatedBy'
+        ])
+        && data.keys().hasOnly([
+          'clientName',
+          'company',
+          'rating',
+          'comment',
+          'eventReference',
+          'consentToPublish',
+          'status',
+          'createdAt',
+          'reviewedAt',
+          'moderatedBy',
+          'photo1Url',
+          'photo2Url',
+          'photo3Url'
+        ])
+        && data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 80
+        && data.company is string && data.company.size() <= 100
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() >= 10 && data.comment.size() <= 800
+        && data.eventReference is string && data.eventReference.size() <= 100
+        && data.consentToPublish is bool && data.consentToPublish == true
+        && data.status is string && data.status in ['pending', 'approved', 'rejected']
+        && data.createdAt is timestamp
+        && data.reviewedAt is timestamp && data.reviewedAt == request.time
+        && data.moderatedBy is string && data.moderatedBy == request.auth.uid && data.moderatedBy.size() <= 128
+        && (!('photo1Url' in data) || isValidReviewPhoto(data.photo1Url))
+        && (!('photo2Url' in data) || isValidReviewPhoto(data.photo2Url))
+        && (!('photo3Url' in data) || isValidReviewPhoto(data.photo3Url));
+    }
+
+    // Social post validation helper
+    function isValidSocialPost(data) {
+      return data.keys().hasAll([
+          'imageUrl',
+          'caption',
+          'postUrl',
+          'displayOrder',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'imageUrl',
+          'caption',
+          'postUrl',
+          'displayOrder',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.imageUrl is string && data.imageUrl.size() >= 5 && data.imageUrl.size() <= 2048
+        && (
+          data.imageUrl.matches('^https://.*')
+          || data.imageUrl.matches('^/assets/.*')
+          || data.imageUrl.matches('^media:[a-zA-Z0-9_\\-]+$')
+        )
+        && data.caption is string && data.caption.size() >= 4 && data.caption.size() <= 240
+        && data.postUrl is string && data.postUrl.size() >= 10 && data.postUrl.size() <= 500
+        && data.postUrl.matches('^https://.*')
+        && data.displayOrder is int && data.displayOrder >= 0 && data.displayOrder <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    // Site profile validation helper
+    function isValidSiteProfile(data) {
+      return data.keys().hasAll([
+          'heroPortraitUrl',
+          'closingPortraitUrl',
+          'workPhoto1Url',
+          'workPhoto2Url',
+          'workPhoto3Url',
+          'workPhoto4Url',
+          'contactEmail',
+          'whatsappPhone',
+          'instagramHandle',
+          'instagramUrl',
+          'locationAddress',
+          'locationUrl',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'heroPortraitUrl',
+          'closingPortraitUrl',
+          'workPhoto1Url',
+          'workPhoto2Url',
+          'workPhoto3Url',
+          'workPhoto4Url',
+          'contactEmail',
+          'whatsappPhone',
+          'instagramHandle',
+          'instagramUrl',
+          'locationAddress',
+          'locationUrl',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isValidOptionalMediaUrl(data.heroPortraitUrl)
+        && isValidOptionalMediaUrl(data.closingPortraitUrl)
+        && isValidOptionalMediaUrl(data.workPhoto1Url)
+        && isValidOptionalMediaUrl(data.workPhoto2Url)
+        && isValidOptionalMediaUrl(data.workPhoto3Url)
+        && isValidOptionalMediaUrl(data.workPhoto4Url)
+        && data.contactEmail is string && data.contactEmail.size() >= 5 && data.contactEmail.size() <= 160
+        && data.whatsappPhone is string && data.whatsappPhone.size() >= 8 && data.whatsappPhone.size() <= 40
+        && data.instagramHandle is string && data.instagramHandle.size() >= 2 && data.instagramHandle.size() <= 60
+        && data.instagramUrl is string && data.instagramUrl.size() >= 10 && data.instagramUrl.size() <= 500
+        && data.instagramUrl.matches('^https://.*')
+        && data.locationAddress is string && data.locationAddress.size() <= 200
+        && data.locationUrl is string && data.locationUrl.size() <= 500
+        && (data.locationUrl == '' || data.locationUrl.matches('^https://.*'))
+        && data.updatedAt is timestamp && data.updatedAt == request.time
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'createdAt'])
+        && data.keys().hasOnly(['email', 'createdAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (
+        isAdmin() || (existing().status == 'approved' && existing().consentToPublish == true)
+      );
+      allow list: if isAdmin() || (
+        existing().status == 'approved' && existing().consentToPublish == true
+      );
+      allow create: if isValidId(reviewId) && isValidReviewCreate(incoming());
+      allow update: if isAdmin()
+        && isValidId(reviewId)
+        && isValidReviewModeration(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().clientName == existing().clientName
+        && incoming().company == existing().company
+        && incoming().rating == existing().rating
+        && incoming().comment == existing().comment
+        && incoming().eventReference == existing().eventReference
+        && incoming().consentToPublish == existing().consentToPublish
+        && (!('photo1Url' in existing()) || incoming().photo1Url == existing().photo1Url)
+        && (!('photo2Url' in existing()) || incoming().photo2Url == existing().photo2Url)
+        && (!('photo3Url' in existing()) || incoming().photo3Url == existing().photo3Url)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedAt', 'moderatedBy']);
+      allow delete: if isAdmin() && isValidId(reviewId);
+    }
+
+    match /socialPosts/{postId} {
+      allow get: if isValidId(postId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(postId)
+        && isValidSocialPost(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(postId)
+        && isValidSocialPost(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['imageUrl', 'caption', 'postUrl', 'displayOrder', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(postId);
+    }
+
+    match /adminMedia/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(mediaId)
+        && isValidAdminMedia(incoming());
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(mediaId);
+    }
+
+    match /siteSettings/{settingId} {
+      allow get: if settingId == 'profile';
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && settingId == 'profile'
+        && isValidSiteProfile(incoming());
+      allow update: if isAdmin()
+        && settingId == 'profile'
+        && isValidSiteProfile(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'heroPortraitUrl',
+          'closingPortraitUrl',
+          'workPhoto1Url',
+          'workPhoto2Url',
+          'workPhoto3Url',
+          'workPhoto4Url',
+          'contactEmail',
+          'whatsappPhone',
+          'instagramHandle',
+          'instagramUrl',
+          'locationAddress',
+          'locationUrl',
+          'updatedAt',
+          'updatedBy'
+        ]);
+      allow delete: if false;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isAdmin() || (isSignedIn() && request.auth.uid == adminId));
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(adminId) && isValidAdminUser(incoming());
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+  }
+}
