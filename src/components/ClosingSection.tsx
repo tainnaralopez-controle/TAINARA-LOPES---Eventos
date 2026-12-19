@@ -4,6 +4,8 @@ import {
   buildWhatsAppUrl,
   CONTACT_INFO,
   DEFAULT_CLOSING_PORTRAIT,
+  sanitizeHttpsUrl,
+  sanitizeMailtoEmail,
 } from '../utils/whatsapp';
 import { ResilientImage } from './ResilientImage';
 import { Reveal } from './Reveal';
@@ -16,11 +18,13 @@ export function ClosingSection({ siteProfile }: ClosingSectionProps) {
   const phoneDisplay =
     siteProfile.whatsappPhone?.trim() || CONTACT_INFO.whatsappDisplay;
   const whatsappUrl = buildWhatsAppUrl(undefined, phoneDisplay);
-  const email = siteProfile.contactEmail?.trim() || CONTACT_INFO.email;
+  const email = sanitizeMailtoEmail(siteProfile.contactEmail);
   const instagramHandle =
     siteProfile.instagramHandle?.trim() || CONTACT_INFO.instagramHandle;
-  const instagramUrl =
-    siteProfile.instagramUrl?.trim() || CONTACT_INFO.instagramUrl;
+  const instagramUrl = sanitizeHttpsUrl(
+    siteProfile.instagramUrl,
+    CONTACT_INFO.instagramUrl,
+  );
   const visualSrc = siteProfile.closingPortraitUrl?.trim()
     ? siteProfile.closingPortraitUrl.trim()
     : DEFAULT_CLOSING_PORTRAIT;

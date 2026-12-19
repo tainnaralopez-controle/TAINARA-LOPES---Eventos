@@ -41,7 +41,9 @@ export const DEFAULT_SITE_PROFILE: SiteProfileSettings = {
 
 export function normalizeWhatsAppDigits(phoneInput?: string): string {
   const digits = (phoneInput ?? CONTACT_INFO.whatsappDisplay).replace(/\D/g, '');
-  if (!digits) return '5554992606743';
+  if (!digits || digits.length < 8 || digits.length > 15) {
+    return '5554992606743';
+  }
   if (digits.length <= 11 && !digits.startsWith('55')) {
     return `55${digits}`;
   }
@@ -52,7 +54,31 @@ export function buildWhatsAppUrl(
   customMessage?: string,
   phoneInput?: string,
 ): string {
-  const message = (customMessage ?? CONTACT_INFO.defaultWhatsappMessage).trim();
+  const message = (customMessage ?? CONTACT_INFO.defaultWhatsappMessage)
+    .trim()
+    .slice(0, 500);
   const digits = normalizeWhatsAppDigits(phoneInput);
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}
+
+export function sanitizeHttpsUrl(raw?: string | null, fallback = ''): string {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed) return fallback;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:') return fallback;
+    return parsed.toString();
+  } catch {
+    return fallback;
+  }
+}
+
+export function sanitizeMailtoEmail(
+  raw?: string | null,
+  fallback: string = CONTACT_INFO.email,
+): string {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed || trimmed.length > 160) return fallback;
+  if (!/^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(trimmed)) return fallback;
+  return trimmed;
 }

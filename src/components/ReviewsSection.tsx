@@ -39,6 +39,28 @@ interface ReviewsSectionProps {
     photo2Url: string;
     photo3Url: string;
   }) => Promise<void>;
+  onOpenPrivacy?: () => void;
+}
+
+const REVIEW_COOLDOWN_KEY = 'btt_review_cd';
+
+function readStoredCooldownMs(): number | null {
+  try {
+    const raw = window.localStorage.getItem(REVIEW_COOLDOWN_KEY);
+    if (!raw) return null;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredCooldownMs(timestampMs: number): void {
+  try {
+    window.localStorage.setItem(REVIEW_COOLDOWN_KEY, String(timestampMs));
+  } catch {
+    // Ignore storage restriction errors (private browsing)
+  }
 }
 
 const STAR_VALUES = [1, 2, 3, 4, 5] as const;
@@ -48,6 +70,7 @@ export function ReviewsSection({
   loading,
   loadError,
   onSubmitReview,
+  onOpenPrivacy,
 }: ReviewsSectionProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [formOpen, setFormOpen] = useState(false);
@@ -232,6 +255,12 @@ export function ReviewsSection({
     setSubmittedSuccess(false);
 
     const nowMs = Date.now();
+    const storedLastMs = readStoredCooldownMs();
+    const effectiveLastMs =
+      lastSubmittedAtRef.current !== null && storedLastMs !== null
+        ? Math.max(lastSubmittedAtRef.current, storedLastMs)
+        : (lastSubmittedAtRef.current ?? storedLastMs);
+
     const validation = validateReviewInput(
       {
         clientName,
@@ -245,7 +274,7 @@ export function ReviewsSection({
       },
       {
         elapsedMs: nowMs - formOpenedAtRef.current,
-        lastSubmittedAtMs: lastSubmittedAtRef.current,
+        lastSubmittedAtMs: effectiveLastMs,
         nowMs,
       },
     );
@@ -259,7 +288,9 @@ export function ReviewsSection({
     setSubmitting(true);
     try {
       await onSubmitReview(validation.sanitized);
-      lastSubmittedAtRef.current = Date.now();
+      const sentAt = Date.now();
+      lastSubmittedAtRef.current = sentAt;
+      writeStoredCooldownMs(sentAt);
       setSubmittedSuccess(true);
       setClientName('');
       setCompany('');
@@ -866,6 +897,18 @@ export function ReviewsSection({
                   />
                   <span className="font-sans text-xs text-[#465760] leading-[1.6]">
                     Autorizo a publicação do meu nome e comentário nesta página após aprovação.
+                    {onOpenPrivacy && (
+                      <>
+                        {' '}
+                        <button
+                          type="button"
+                          onClick={onOpenPrivacy}
+                          className="text-[#12486B] underline underline-offset-2 hover:text-[#0B2E3C] cursor-pointer"
+                        >
+                          Aviso de privacidade
+                        </button>
+                      </>
+                    )}
                   </span>
                 </label>
                 {errors.consentToPublish && (

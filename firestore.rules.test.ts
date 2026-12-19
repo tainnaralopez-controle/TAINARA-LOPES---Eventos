@@ -44,12 +44,18 @@ function simulateReviewCreateRule(
     v.length <= 200000 &&
     (v === '' || /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v));
 
+  const hasMarkup = (s: string) =>
+    /<\s*\/?\s*(script|iframe|object|embed|svg|style)/i.test(s);
+  const hasUrl = (s: string) => /(https?:\/\/|www\.)/i.test(s);
+
   return (
     typeof payload.clientName === 'string' &&
     payload.clientName.length >= 2 &&
     payload.clientName.length <= 80 &&
+    !hasMarkup(payload.clientName) &&
     typeof payload.company === 'string' &&
     payload.company.length <= 100 &&
+    !hasMarkup(payload.company) &&
     typeof payload.rating === 'number' &&
     Number.isInteger(payload.rating) &&
     payload.rating >= 1 &&
@@ -57,8 +63,11 @@ function simulateReviewCreateRule(
     typeof payload.comment === 'string' &&
     payload.comment.length >= 10 &&
     payload.comment.length <= 800 &&
+    !hasUrl(payload.comment) &&
+    !hasMarkup(payload.comment) &&
     typeof payload.eventReference === 'string' &&
     payload.eventReference.length <= 100 &&
+    !hasMarkup(payload.eventReference) &&
     payload.consentToPublish === true &&
     payload.status === 'pending' &&
     payload.createdAt === serverTimeSentinel &&
@@ -78,7 +87,9 @@ test('firestore.rules file contains mandatory Eight Pillars security primitives'
   assert.ok(rulesText.includes('isValidSiteProfile'));
   assert.ok(rulesText.includes('isValidAdminMedia'));
   assert.ok(rulesText.includes('locationAddress'));
-  assert.ok(rulesText.includes('contactEmail'));
+  assert.ok(rulesText.includes('isValidHttpsUrl'));
+  assert.ok(rulesText.includes('contactEmail.matches'));
+  assert.ok(rulesText.includes('whatsappPhone.matches'));
   assert.ok(rulesText.includes('affectedKeys().hasOnly'));
 });
 
@@ -150,6 +161,23 @@ test('Dirty Dozen adversarial payloads are rejected by review create invariants'
   // 11. ID poisoning
   assert.equal(simulateReviewCreateRule('bad/id', baseValid, SERVER_TIME), false);
   assert.equal(simulateReviewCreateRule('a'.repeat(200), baseValid, SERVER_TIME), false);
+  // 12. Embedded URL spam & script injection
+  assert.equal(
+    simulateReviewCreateRule(
+      'rev_010',
+      { ...baseValid, comment: 'Visite https://spam.example para promoções!' },
+      SERVER_TIME,
+    ),
+    false,
+  );
+  assert.equal(
+    simulateReviewCreateRule(
+      'rev_011',
+      { ...baseValid, comment: 'Evento ótimo <script>alert(1)</script> mesmo!' },
+      SERVER_TIME,
+    ),
+    false,
+  );
 });
 
 function simulateSiteProfileUpdateRule(
@@ -268,4 +296,18 @@ test('SiteProfile update rules permit legacy 4-key upgrade and reject base64 or 
     ),
     false,
   );
+});
+
+test('hosting security header configs exist with HSTS, CSP, nosniff, and Referrer-Policy', () => {
+  const vercelCfg = fs.readFileSync(path.resolve(process.cwd(), 'vercel.json'), 'utf8');
+  const netlifyHeaders = fs.readFileSync(path.resolve(process.cwd(), 'public/_headers'), 'utf8');
+
+  for (const content of [vercelCfg, netlifyHeaders]) {
+    assert.ok(content.includes('Strict-Transport-Security'));
+    assert.ok(content.includes('Content-Security-Policy'));
+    assert.ok(content.includes('X-Content-Type-Options'));
+    assert.ok(content.includes('Referrer-Policy'));
+    assert.ok(content.includes('Permissions-Policy'));
+    assert.ok(content.includes("object-src 'none'"));
+  }
 });

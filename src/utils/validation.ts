@@ -66,10 +66,20 @@ export interface ReviewValidationResult {
   };
 }
 
+export function isValidHttpsUrl(value: string): boolean {
+  if (!value || /[\s"'<>]/.test(value)) return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:' && parsed.hostname.includes('.');
+  } catch {
+    return false;
+  }
+}
+
 export function isValidAssetOrHttpsUrl(value: string): boolean {
   return (
-    value.startsWith('https://') ||
-    value.startsWith('/assets/') ||
+    isValidHttpsUrl(value) ||
+    (value.startsWith('/assets/') && !/[\s"'<>]/.test(value)) ||
     /^media:[a-zA-Z0-9_-]+$/.test(value)
   );
 }
@@ -78,10 +88,6 @@ export function isValidReviewPhotoDataUrl(value: string): boolean {
   if (value === '') return true;
   if (value.length > 200_000) return false;
   return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value);
-}
-
-export function isValidHttpsUrl(value: string): boolean {
-  return value.startsWith('https://');
 }
 
 export function normalizeOptionalHttpsUrl(raw: string): string {
@@ -101,9 +107,20 @@ export function normalizeOptionalHttpsUrl(raw: string): string {
   return trimmed;
 }
 
+export function containsSuspiciousMarkup(text: string): boolean {
+  return (
+    /<\s*\/?\s*(script|iframe|object|embed|svg|style)\b/i.test(text) ||
+    /\bon(error|load|click|mouseover|focus)\s*=/i.test(text) ||
+    /\bjavascript\s*:/i.test(text)
+  );
+}
+
 export function containsSuspiciousSpamContent(text: string): boolean {
   const lower = text.toLowerCase();
   if (lower.includes('http://') || lower.includes('https://') || lower.includes('www.')) {
+    return true;
+  }
+  if (containsSuspiciousMarkup(text)) {
     return true;
   }
   // Block repetitive gibberish bursts such as 8+ identical characters in a row
@@ -144,10 +161,14 @@ export function validateReviewInput(
     errors.clientName = 'Informe seu nome (mínimo de 2 caracteres).';
   } else if (clientName.length > REVIEW_LIMITS.CLIENT_NAME_MAX) {
     errors.clientName = `O nome deve ter no máximo ${REVIEW_LIMITS.CLIENT_NAME_MAX} caracteres.`;
+  } else if (containsSuspiciousMarkup(clientName)) {
+    errors.clientName = 'Use apenas texto simples no nome.';
   }
 
   if (company.length > REVIEW_LIMITS.COMPANY_MAX) {
     errors.company = `A empresa deve ter no máximo ${REVIEW_LIMITS.COMPANY_MAX} caracteres.`;
+  } else if (containsSuspiciousMarkup(company)) {
+    errors.company = 'Use apenas texto simples no nome da empresa.';
   }
 
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
@@ -159,11 +180,13 @@ export function validateReviewInput(
   } else if (comment.length > REVIEW_LIMITS.COMMENT_MAX) {
     errors.comment = `O comentário deve ter no máximo ${REVIEW_LIMITS.COMMENT_MAX} caracteres.`;
   } else if (containsSuspiciousSpamContent(comment)) {
-    errors.comment = 'Por segurança, evite inserir links ou sequências repetidas no comentário.';
+    errors.comment = 'Por segurança, evite inserir links, códigos ou sequências repetidas no comentário.';
   }
 
   if (eventReference.length > REVIEW_LIMITS.EVENT_REF_MAX) {
     errors.eventReference = `A identificação do evento deve ter no máximo ${REVIEW_LIMITS.EVENT_REF_MAX} caracteres.`;
+  } else if (containsSuspiciousMarkup(eventReference)) {
+    errors.eventReference = 'Use apenas texto simples na identificação do evento.';
   }
 
   if (!input.consentToPublish) {
@@ -303,7 +326,7 @@ export function validateSiteProfileInput(input: SiteProfileSettings): {
   if (
     contactEmail.length < PROFILE_LIMITS.EMAIL_MIN ||
     contactEmail.length > PROFILE_LIMITS.EMAIL_MAX ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)
+    !/^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(contactEmail)
   ) {
     errors.contactEmail = 'Informe um e-mail comercial válido.';
   }
@@ -312,7 +335,9 @@ export function validateSiteProfileInput(input: SiteProfileSettings): {
   if (
     whatsappPhone.length < PROFILE_LIMITS.PHONE_MIN ||
     whatsappPhone.length > PROFILE_LIMITS.PHONE_MAX ||
-    phoneDigits.length < 8
+    !/^[0-9+()\-\s]+$/.test(whatsappPhone) ||
+    phoneDigits.length < 8 ||
+    phoneDigits.length > 15
   ) {
     errors.whatsappPhone = 'Informe um número de telefone/WhatsApp válido com DDD.';
   }

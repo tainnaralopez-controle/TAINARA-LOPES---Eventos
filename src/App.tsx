@@ -9,7 +9,7 @@ import {
   submitPublicReview,
 } from './services/firestoreService';
 import { resolveMediaSource } from './utils/imageUpload';
-import { DEFAULT_SITE_PROFILE } from './utils/whatsapp';
+import { buildWhatsAppUrl, DEFAULT_SITE_PROFILE } from './utils/whatsapp';
 import type {
   AdminMediaRecord,
   ReviewRecord,
@@ -25,6 +25,7 @@ import { ReviewsSection } from './components/ReviewsSection';
 import { ClosingSection } from './components/ClosingSection';
 import { Footer } from './components/Footer';
 import { AdminModal } from './components/AdminModal';
+import { PrivacyNoticeModal } from './components/PrivacyNoticeModal';
 
 export default function App() {
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
@@ -39,6 +40,7 @@ export default function App() {
 
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
 
   const loadPublicData = useCallback(async () => {
     setReviewsLoading(true);
@@ -129,6 +131,7 @@ export default function App() {
             loading={reviewsLoading}
             loadError={reviewsError}
             onSubmitReview={handleReviewSubmit}
+            onOpenPrivacy={() => setPrivacyOpen(true)}
           />
           <ClosingSection siteProfile={resolvedSiteProfile} />
         </main>
@@ -136,6 +139,7 @@ export default function App() {
         <Footer
           siteProfile={resolvedSiteProfile}
           onOpenAdmin={() => setAdminOpen(true)}
+          onOpenPrivacy={() => setPrivacyOpen(true)}
         />
 
         <AdminModal
@@ -147,6 +151,17 @@ export default function App() {
           adminMedia={adminMedia}
           mediaMap={mediaMap}
           onDataUpdated={loadPublicData}
+        />
+
+        <PrivacyNoticeModal
+          isOpen={privacyOpen}
+          onClose={() => setPrivacyOpen(false)}
+          contactEmail={resolvedSiteProfile.contactEmail}
+          whatsappPhone={resolvedSiteProfile.whatsappPhone}
+          whatsappUrl={buildWhatsAppUrl(
+            undefined,
+            resolvedSiteProfile.whatsappPhone,
+          )}
         />
       </div>
     </ErrorBoundary>

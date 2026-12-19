@@ -33,13 +33,18 @@ service cloud.firestore {
         );
     }
 
+    function isValidHttpsUrl(val) {
+      return val is string
+        && val.matches('^https://[^\\s"\'<>]+$');
+    }
+
     function isValidOptionalMediaUrl(val) {
       return val is string
         && val.size() <= 2048
         && (
           val == ''
-          || val.matches('^https://.*')
-          || val.matches('^/assets/.*')
+          || isValidHttpsUrl(val)
+          || val.matches('^/assets/[^\\s"\'<>]+$')
           || val.matches('^media:[a-zA-Z0-9_\\-]+$')
         );
     }
@@ -92,10 +97,15 @@ service cloud.firestore {
           'photo3Url'
         ])
         && data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 80
+        && !data.clientName.lower().matches('.*<\\s*/?\\s*(script|iframe|object|embed|svg|style).*')
         && data.company is string && data.company.size() <= 100
+        && !data.company.lower().matches('.*<\\s*/?\\s*(script|iframe|object|embed|svg|style).*')
         && data.rating is int && data.rating >= 1 && data.rating <= 5
         && data.comment is string && data.comment.size() >= 10 && data.comment.size() <= 800
+        && !data.comment.lower().matches('.*(https?://|www\\.).*')
+        && !data.comment.lower().matches('.*<\\s*/?\\s*(script|iframe|object|embed|svg|style).*')
         && data.eventReference is string && data.eventReference.size() <= 100
+        && !data.eventReference.lower().matches('.*<\\s*/?\\s*(script|iframe|object|embed|svg|style).*')
         && data.consentToPublish is bool && data.consentToPublish == true
         && data.status is string && data.status == 'pending'
         && data.createdAt is timestamp && data.createdAt == request.time
@@ -167,13 +177,13 @@ service cloud.firestore {
         ])
         && data.imageUrl is string && data.imageUrl.size() >= 5 && data.imageUrl.size() <= 2048
         && (
-          data.imageUrl.matches('^https://.*')
-          || data.imageUrl.matches('^/assets/.*')
+          isValidHttpsUrl(data.imageUrl)
+          || data.imageUrl.matches('^/assets/[^\\s"\'<>]+$')
           || data.imageUrl.matches('^media:[a-zA-Z0-9_\\-]+$')
         )
         && data.caption is string && data.caption.size() >= 4 && data.caption.size() <= 240
         && data.postUrl is string && data.postUrl.size() >= 10 && data.postUrl.size() <= 500
-        && data.postUrl.matches('^https://.*')
+        && isValidHttpsUrl(data.postUrl)
         && data.displayOrder is int && data.displayOrder >= 0 && data.displayOrder <= 100
         && data.createdAt is timestamp
         && data.updatedAt is timestamp && data.updatedAt == request.time;
@@ -220,13 +230,15 @@ service cloud.firestore {
         && isValidOptionalMediaUrl(data.workPhoto3Url)
         && isValidOptionalMediaUrl(data.workPhoto4Url)
         && data.contactEmail is string && data.contactEmail.size() >= 5 && data.contactEmail.size() <= 160
+        && data.contactEmail.matches('^[^\\s@?&#]+@[^\\s@?&#]+\\.[^\\s@?&#]+$')
         && data.whatsappPhone is string && data.whatsappPhone.size() >= 8 && data.whatsappPhone.size() <= 40
+        && data.whatsappPhone.matches('^[0-9+()\\-\\s]+$')
         && data.instagramHandle is string && data.instagramHandle.size() >= 2 && data.instagramHandle.size() <= 60
         && data.instagramUrl is string && data.instagramUrl.size() >= 10 && data.instagramUrl.size() <= 500
-        && data.instagramUrl.matches('^https://.*')
+        && isValidHttpsUrl(data.instagramUrl)
         && data.locationAddress is string && data.locationAddress.size() <= 200
         && data.locationUrl is string && data.locationUrl.size() <= 500
-        && (data.locationUrl == '' || data.locationUrl.matches('^https://.*'))
+        && (data.locationUrl == '' || isValidHttpsUrl(data.locationUrl))
         && data.updatedAt is timestamp && data.updatedAt == request.time
         && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
     }

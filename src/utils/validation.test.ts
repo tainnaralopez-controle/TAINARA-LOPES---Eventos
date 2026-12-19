@@ -15,7 +15,12 @@ import {
   sanitizeMediaLabel,
 } from './imageUpload';
 import { calculateReviewStats, filterPublicReviews } from './reviews';
-import { buildWhatsAppUrl, DEFAULT_SITE_PROFILE } from './whatsapp';
+import {
+  buildWhatsAppUrl,
+  DEFAULT_SITE_PROFILE,
+  sanitizeHttpsUrl,
+  sanitizeMailtoEmail,
+} from './whatsapp';
 import type { ReviewRecord } from '../types';
 
 const validSpamCtx = {
@@ -298,4 +303,44 @@ test('buildWhatsAppUrl generates properly encoded wa.me link for default and cus
 
   const customUrl = buildWhatsAppUrl(undefined, '(54) 99988-7766');
   assert.ok(customUrl.startsWith('https://wa.me/5554999887766?text='));
+
+  // Rejects overly long or empty phone inputs by falling back to official number
+  const badPhoneUrl = buildWhatsAppUrl('Olá', '123456789012345678901');
+  assert.ok(badPhoneUrl.startsWith('https://wa.me/5554992606743?text='));
+});
+
+test('validateReviewInput rejects script tags and event-handler payloads', () => {
+  const xss = validateReviewInput(
+    {
+      clientName: '<script>alert(1)</script>',
+      company: 'Empresa <iframe src="x">',
+      rating: 5,
+      comment: 'Excelente evento <img src=x onerror=alert(1)> no hotel.',
+      eventReference: 'Evento javascript:alert(1)',
+      consentToPublish: true,
+      honeypot: '',
+    },
+    validSpamCtx,
+  );
+  assert.equal(xss.valid, false);
+  assert.ok(xss.errors.clientName);
+  assert.ok(xss.errors.company);
+  assert.ok(xss.errors.comment);
+  assert.ok(xss.errors.eventReference);
+});
+
+test('sanitizeHttpsUrl and sanitizeMailtoEmail block unsafe schemes and query injection', () => {
+  assert.equal(
+    sanitizeHttpsUrl('https://www.instagram.com/eventostainnara/', ''),
+    'https://www.instagram.com/eventostainnara/',
+  );
+  assert.equal(sanitizeHttpsUrl('javascript:alert(1)', 'https://safe.example/'), 'https://safe.example/');
+  assert.equal(sanitizeHttpsUrl('http://insecure.example/', ''), '');
+  assert.equal(sanitizeHttpsUrl('data:text/html,hi', ''), '');
+
+  assert.equal(sanitizeMailtoEmail('cliente@empresa.com.br'), 'cliente@empresa.com.br');
+  assert.equal(
+    sanitizeMailtoEmail('vitima@empresa.com?subject=Phishing&body=hack'),
+    'tainnaralopez@gmail.com',
+  );
 });

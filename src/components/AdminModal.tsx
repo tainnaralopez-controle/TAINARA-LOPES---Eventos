@@ -144,6 +144,7 @@ export function AdminModal({
   const [reviewsLoading, setReviewsLoading] = useState(false);
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter>('pending');
   const [actionBusyId, setActionBusyId] = useState<string | null>(null);
+  const [reviewActionError, setReviewActionError] = useState<string | null>(null);
   const [previewLightboxSrc, setPreviewLightboxSrc] = useState<string | null>(null);
 
   // Optimistic local media cache while parent reloads
@@ -267,11 +268,14 @@ export function AdminModal({
   async function handleModerate(reviewId: string, status: ReviewStatus) {
     if (!user) return;
     setActionBusyId(reviewId);
+    setReviewActionError(null);
     try {
       await moderateReview(reviewId, status, user.uid);
       const updated = await fetchAllReviewsForAdmin();
       setAllReviews(updated);
       await onDataUpdated();
+    } catch (err) {
+      setReviewActionError(describeFirestoreSaveError(err));
     } finally {
       setActionBusyId(null);
     }
@@ -279,11 +283,14 @@ export function AdminModal({
 
   async function handleDeleteReview(reviewId: string) {
     setActionBusyId(reviewId);
+    setReviewActionError(null);
     try {
       await deleteReviewById(reviewId);
       const updated = await fetchAllReviewsForAdmin();
       setAllReviews(updated);
       await onDataUpdated();
+    } catch (err) {
+      setReviewActionError(describeFirestoreSaveError(err));
     } finally {
       setActionBusyId(null);
     }
@@ -787,6 +794,15 @@ export function AdminModal({
                       </button>
                     ))}
                   </div>
+
+                  {reviewActionError && (
+                    <p
+                      role="alert"
+                      className="text-xs font-medium text-red-800 bg-red-50 border border-red-200 rounded-lg p-3"
+                    >
+                      {reviewActionError}
+                    </p>
+                  )}
 
                   {reviewsLoading ? (
                     <p className="text-sm text-[#3E4E5E]">Carregando avaliações...</p>

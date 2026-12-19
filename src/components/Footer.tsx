@@ -1,19 +1,27 @@
 import { Lock, MapPin } from 'lucide-react';
 import type { SiteProfileSettings } from '../types';
-import { buildWhatsAppUrl, CONTACT_INFO } from '../utils/whatsapp';
+import {
+  buildWhatsAppUrl,
+  CONTACT_INFO,
+  sanitizeHttpsUrl,
+  sanitizeMailtoEmail,
+} from '../utils/whatsapp';
 
 interface FooterProps {
   siteProfile: SiteProfileSettings;
   onOpenAdmin: () => void;
+  onOpenPrivacy?: () => void;
 }
 
-export function Footer({ siteProfile, onOpenAdmin }: FooterProps) {
+export function Footer({ siteProfile, onOpenAdmin, onOpenPrivacy }: FooterProps) {
   const whatsappUrl = buildWhatsAppUrl(undefined, siteProfile.whatsappPhone);
-  const email = siteProfile.contactEmail?.trim() || CONTACT_INFO.email;
-  const instagramUrl =
-    siteProfile.instagramUrl?.trim() || CONTACT_INFO.instagramUrl;
+  const email = sanitizeMailtoEmail(siteProfile.contactEmail);
+  const instagramUrl = sanitizeHttpsUrl(
+    siteProfile.instagramUrl,
+    CONTACT_INFO.instagramUrl,
+  );
   const locationAddress = siteProfile.locationAddress?.trim();
-  const locationUrl = siteProfile.locationUrl?.trim();
+  const locationUrl = sanitizeHttpsUrl(siteProfile.locationUrl);
 
   return (
     <footer className="bg-[#07202A] text-[#C9D6DC] border-t border-white/10 pt-9 pb-[max(2.25rem,env(safe-area-inset-bottom))] md:py-10">
@@ -68,6 +76,15 @@ export function Footer({ siteProfile, onOpenAdmin }: FooterProps) {
             >
               E-mail
             </a>
+            {onOpenPrivacy && (
+              <button
+                type="button"
+                onClick={onOpenPrivacy}
+                className="min-h-[36px] inline-flex items-center md:min-h-0 text-[#95ABB5] hover:text-white transition-colors cursor-pointer"
+              >
+                Privacidade
+              </button>
+            )}
             <button
               type="button"
               onClick={onOpenAdmin}

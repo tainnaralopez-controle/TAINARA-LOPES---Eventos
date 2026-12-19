@@ -1,6 +1,6 @@
 import { ArrowUpRight, Instagram } from 'lucide-react';
 import type { SocialPostRecord } from '../types';
-import { CONTACT_INFO } from '../utils/whatsapp';
+import { CONTACT_INFO, sanitizeHttpsUrl } from '../utils/whatsapp';
 import { ResilientImage } from './ResilientImage';
 import { Reveal } from './Reveal';
 
@@ -17,7 +17,7 @@ export function SocialSection({
 }: SocialSectionProps) {
   const visiblePosts = posts.slice(0, 6);
   const resolvedHandle = instagramHandle?.trim() || CONTACT_INFO.instagramHandle;
-  const resolvedUrl = instagramUrl?.trim() || CONTACT_INFO.instagramUrl;
+  const resolvedUrl = sanitizeHttpsUrl(instagramUrl, CONTACT_INFO.instagramUrl);
 
   return (
     <section
@@ -75,7 +75,7 @@ export function SocialSection({
                   </p>
 
                   <a
-                    href={post.postUrl}
+                    href={sanitizeHttpsUrl(post.postUrl, CONTACT_INFO.instagramUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 font-sans text-sm font-medium text-white hover:text-[#E0965E] transition-colors w-fit"
